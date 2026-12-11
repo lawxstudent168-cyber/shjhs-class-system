@@ -4,14 +4,14 @@
     <div v-if="scheduleDisplay" class="schedule-ticker">
       <div class="current-class">
         <span class="pulse-dot" v-if="scheduleDisplay.current.status === '上課中'"></span>
-        <strong>{{ scheduleDisplay.current.label }}：</strong>
+        <strong :style="{ fontSize: `${clampFontSize(scheduleButtonConfig?.periodFontSize, 18, 12, 40)}px` }">{{ scheduleDisplay.current.label }}：</strong>
         <span class="subject-text">{{ scheduleDisplay.current.subject }}</span>
-        <span class="teacher-text" v-if="scheduleDisplay.current.teacher && (!scheduleButtonConfig.teacherOnlyInBrownlist || isIpBrownlisted)">
+        <span class="teacher-text" :style="{ fontSize: `${clampFontSize(scheduleButtonConfig?.teacherFontSize, 15, 12, 40)}px` }" v-if="scheduleDisplay.current.teacher && (!scheduleButtonConfig.teacherOnlyInBrownlist || isIpBrownlisted)">
           ({{ scheduleDisplay.current.teacher }})
         </span>
       </div>
       <div class="next-class" v-if="scheduleDisplay.next">
-        <strong>下節課：</strong>
+        <strong :style="{ fontSize: `${clampFontSize(scheduleButtonConfig?.periodFontSize, 18, 12, 40)}px` }">下節課：</strong>
         <span>{{ scheduleDisplay.next.subject }}</span>
       </div>
     </div>
@@ -67,6 +67,7 @@
 </template>
 
 <script setup>
+import { clampFontSize } from '../../app/utils/homeDisplaySettings.js'
 import { onMounted, ref } from 'vue'
 import { advanceSpecialMessageGate } from '../../app/utils/specialMessageGate.js'
 import { isSpecialMessageDateEnabled, normalizeSpecialMessageDates } from '../../app/utils/specialMessageSchedule.js'

@@ -19,7 +19,7 @@ export function useHomeData(supabase, todayISO, isIpBrownlistedRef, activeRoleCa
   const globalButtonSettings = ref({})
   const roleButtonSettings = ref(normalizeRoleButtonSettings())
   
-  const clockConfig = ref({ theme: 'classic', color: '#1e293b', size: 35, showIcon: true })
+  const clockConfig = ref({ theme: 'classic', color: '#1e293b', size: 35, analogSize: 200, dateSize: 18, dateLanguage: 'zh', showIcon: true })
   const announcements = ref([])
   const parentAnnouncements = ref([])
   const isAnnouncementVisibleOnIndex = ref(true)
@@ -62,6 +62,7 @@ export function useHomeData(supabase, todayISO, isIpBrownlistedRef, activeRoleCa
   const savedHygieneData = ref(JSON.parse(JSON.stringify(defaultHygieneData)))
   const hygieneData = computed(() => resolveHomepageHygiene(savedHygieneData.value, examDayISO.value, defaultHygieneData))
   const marqueeSettings = ref({})
+  const specialMarqueeSettings = ref({})
   const unreadMsgCount = ref(0)
   const assignmentsData = ref([])
   const assignmentSubmissionsData = ref([])
@@ -100,7 +101,7 @@ export function useHomeData(supabase, todayISO, isIpBrownlistedRef, activeRoleCa
       'class_notes_data', 'announcement_board_visible', 'parent_notices_board_visible',
       'parent_announcements_data', 'parent_announcement_board_visible', 'schedule_button_settings',
       'index_clock_size', 'index_clock_config', 'index_auto_refresh_seconds', 'role_button_settings',
-      'force_logout_timestamp', 'marquee_settings', 'youtube_schedule_data',
+      'force_logout_timestamp', 'marquee_settings', 'special_marquee_settings', 'youtube_schedule_data',
       'index_modules_config', 'english_song_schedule_data',
       'index_auto_refresh_config', 'good_articles_data', 'excluded_assignment_ids_from_report' 
     ]
@@ -168,6 +169,7 @@ export function useHomeData(supabase, todayISO, isIpBrownlistedRef, activeRoleCa
             case 'seating_chart_data': if (typeof v === 'object') savedSeatingData.value = v; break
             case 'hygiene_management_data': if (typeof v === 'object') savedHygieneData.value = sanitizeHygieneAssignments({ ...defaultHygieneData, ...v }); break
             case 'marquee_settings': marqueeSettings.value = v; break
+            case 'special_marquee_settings': specialMarqueeSettings.value = v; break
             case 'force_logout_timestamp': {
               const dbLogoutTime = Number(v) || 0; const localLogoutTime = Number(localStorage.getItem('local_logout_timestamp')) || 0
               if (dbLogoutTime > localLogoutTime) {
@@ -222,7 +224,7 @@ export function useHomeData(supabase, todayISO, isIpBrownlistedRef, activeRoleCa
     announcements, parentAnnouncements, isAnnouncementVisibleOnIndex, isParentAnnouncementVisibleOnIndex, isNoticeBoardVisibleOnIndex,
     scheduleData, scheduleButtonConfig, examData, autoRefreshConfig, indexModulesConfig, indexDynamicSorting, isWikiFeaturedVisible,
     youtubeSchedule, youtubeIsMuted, youtubeBlockedDates, englishSongSchedule, parentNotices, classNoteItems, allClassNoteItems, seatingChart, hygieneData,
-    marqueeSettings, unreadMsgCount, assignmentsData, assignmentSubmissionsData, excludedAssignmentIds, goodArticles,
+    marqueeSettings, specialMarqueeSettings, unreadMsgCount, assignmentsData, assignmentSubmissionsData, excludedAssignmentIds, goodArticles,
     expectedTeacherPwd, attendanceLockTime, loadTeacherPwd, fetchData
   }
 }

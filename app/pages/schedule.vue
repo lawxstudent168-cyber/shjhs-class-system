@@ -88,6 +88,10 @@
             <span style="font-weight: bold;">大課表「僅在褐名單內 (校內)」才顯示老師名稱</span>
           </label>
           <p style="font-size: 0.85rem; color: #64748b; margin: 5px 0 0 30px;">(打勾後，在校外網路查看大課表時，將自動隱藏教師姓名)</p>
+          <div class="ticker-font-settings">
+            <label>首頁「每節／節次」文字大小（px）<input v-model.number="indexSettings.periodFontSize" type="number" min="12" max="40" /></label>
+            <label>首頁老師名稱文字大小（px）<input v-model.number="indexSettings.teacherFontSize" type="number" min="12" max="40" /></label>
+          </div>
         </div>
         
         <div class="settings-right">
@@ -119,12 +123,12 @@
         <div v-if="previewDisplay" class="schedule-ticker">
           <div class="current-class">
             <span class="pulse-dot" v-if="previewDisplay.current.status === '上課中'"></span>
-            <strong>{{ previewDisplay.current.label }}：</strong>
+            <strong :style="{ fontSize: `${clampFontSize(indexSettings.periodFontSize, 18, 12, 40)}px` }">{{ previewDisplay.current.label }}：</strong>
             <span class="subject-text">{{ previewDisplay.current.subject }}</span>
-            <span class="teacher-text" v-if="previewDisplay.current.teacher">({{ previewDisplay.current.teacher }})</span>
+            <span class="teacher-text" :style="{ fontSize: `${clampFontSize(indexSettings.teacherFontSize, 15, 12, 40)}px` }" v-if="previewDisplay.current.teacher">({{ previewDisplay.current.teacher }})</span>
           </div>
           <div class="next-class" v-if="previewDisplay.next">
-            <strong>下節課：</strong>
+            <strong :style="{ fontSize: `${clampFontSize(indexSettings.periodFontSize, 18, 12, 40)}px` }">下節課：</strong>
             <span>{{ previewDisplay.next.subject }}</span>
           </div>
         </div>
@@ -225,6 +229,7 @@
 <script setup>
 import { beginVisitorSession, endVisitorSession, resumeVisitorSession, trackVisitorEvent } from '../utils/visitorTrackingClient.js'
 import { ref, computed, onMounted } from 'vue'
+import { clampFontSize } from '../utils/homeDisplaySettings.js'
 import { scheduleSemesters, scheduleSemesterLabel, normalizeClassSchedule, normalizeSemesterSchedules, copySemesterSchedules, serializeSemesterSchedules } from '../utils/semesterSchedules.js'
 const supabase = useSupabaseClient()
 
@@ -250,7 +255,9 @@ const mobileDay = ref(new Date().getDay() >= 1 && new Date().getDay() <= 5 ? new
 const indexSettings = ref({
   isVisible: true,
   visibility: 'both', 
-  teacherOnlyInBrownlist: true // 預設開啟保護
+  teacherOnlyInBrownlist: true,
+  periodFontSize: 18,
+  teacherFontSize: 15
 })
 
 // 預設課表，包含早掃與午掃時間
@@ -397,7 +404,7 @@ const fetchSchedule = async () => {
     scheduleBank.value = normalizeSemesterSchedules(data?.setting_value, defaultSchedule)
     editingTerm.value = scheduleBank.value.activeTerm
     copyTargets.value = []
-    indexSettings.value = { isVisible: true, visibility: 'both', teacherOnlyInBrownlist: true, ...btnData?.setting_value }
+    indexSettings.value = { isVisible: true, visibility: 'both', teacherOnlyInBrownlist: true, periodFontSize: 18, teacherFontSize: 15, ...btnData?.setting_value }
     savedState.value = currentState()
     hasLoaded.value = true
   } catch { loadError.value = '課表載入失敗，請重新載入。為避免覆蓋原課表，目前暫停儲存。' }
@@ -409,7 +416,8 @@ const saveSchedule = async () => {
   isSaving.value = true
   try {
     const payload = serializeSemesterSchedules(scheduleBank.value)
-    const settings = JSON.parse(JSON.stringify(indexSettings.value))
+    const settings = { ...JSON.parse(JSON.stringify(indexSettings.value)), periodFontSize: clampFontSize(indexSettings.value.periodFontSize, 18, 12, 40), teacherFontSize: clampFontSize(indexSettings.value.teacherFontSize, 15, 12, 40) }
+    indexSettings.value = settings
     const snapshot = currentState()
     const { error } = await supabase.from('system_settings').upsert([
       { setting_key: 'class_schedule_data', setting_value: payload },
@@ -499,6 +507,9 @@ const openLargeSchedule = () => {
 @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7); } 70% { box-shadow: 0 0 0 6px rgba(16, 185, 129, 0); } 100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); } }
 .subject-text { font-weight: bold; color: #047857;}
 .teacher-text { font-size: 0.95rem; color: #475569; }
+.ticker-font-settings { display: flex; gap: 12px; flex-wrap: wrap; margin: 16px 0 0 30px; }
+.ticker-font-settings label { display: flex; flex-direction: column; gap: 5px; color: #334155; font-weight: bold; }
+.ticker-font-settings input { width: 110px; padding: 7px; border: 1px solid #cbd5e1; border-radius: 5px; }
 .next-class { color: #64748b; font-size: 1rem; border-left: 2px solid #cbd5e1; padding-left: 20px; }
 
 .schedule-container { background: white; padding: 20px; border-radius: 12px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); overflow-x: auto; }

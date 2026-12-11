@@ -62,11 +62,37 @@
     <button @click="saveSettings" class="save-btn" :disabled="isSaving">
       {{ isSaving ? '儲存中...' : '💾 儲存跑馬燈設定' }}
     </button>
+
+    <section class="special-editor">
+      <h3>✨ 限時特殊跑馬燈</h3>
+      <p class="help-text">在一般跑馬燈下方顯示；開始與結束時間均以台灣時間計算，未到時間或過期時自動隱藏。</p>
+      <label class="icon-toggle"><input type="checkbox" v-model="specialSettings.isVisible" class="large-checkbox" />啟用特殊跑馬燈</label>
+      <div class="form-group">
+        <label for="special-marquee-text">公告內容</label>
+        <input id="special-marquee-text" v-model="specialSettings.text" type="text" class="custom-input" placeholder="輸入限時公告" />
+      </div>
+      <div class="settings-grid">
+        <div class="form-group"><label for="special-marquee-start">開始（台灣時間）</label><input id="special-marquee-start" v-model="specialSettings.startAt" type="datetime-local" class="custom-input" /></div>
+        <div class="form-group"><label for="special-marquee-end">結束（台灣時間）</label><input id="special-marquee-end" v-model="specialSettings.endAt" type="datetime-local" class="custom-input" /></div>
+        <div class="form-group"><label>動畫效果</label><select v-model="specialSettings.effect" class="custom-input"><option value="scroll-left">向左捲動</option><option value="blink">閃爍</option><option value="pulse">呼吸</option><option value="static">靜態</option></select></div>
+        <div class="form-group"><label>動畫週期（秒）</label><input v-model.number="specialSettings.speed" type="number" min="1" max="60" class="custom-input" /></div>
+        <div class="form-group"><label>文字顏色</label><input v-model="specialSettings.color" type="color" class="color-input" /></div>
+        <div class="form-group"><label>背景顏色</label><input v-model="specialSettings.bgColor" type="color" class="color-input" /></div>
+      </div>
+      <div class="preview-box">
+        <h4>預覽（儲存後只在指定時間顯示）</h4>
+        <div class="marquee-preview-container special-preview" :style="{ backgroundColor: specialSettings.bgColor, color: specialSettings.color, '--mq-speed': specialSettings.speed + 's' }">
+          <div :class="['marquee-content', `effect-${specialSettings.effect}`]">{{ specialSettings.text || '（請輸入限時公告）' }}</div>
+        </div>
+      </div>
+      <button type="button" @click="saveSpecialSettings" class="save-btn" :disabled="isSavingSpecial">{{ isSavingSpecial ? '儲存中...' : '💾 儲存限時特殊跑馬燈' }}</button>
+    </section>
   </div>
 </template>
 
 <script setup>
 import { ref, onMounted } from 'vue'
+import { validTaiwanDateTime } from '../utils/homeDisplaySettings.js'
 const supabase = useSupabaseClient()
 
 const isSaving = ref(false)
@@ -78,6 +104,8 @@ const settings = ref({
   color: '#dc2626',
   bgColor: '#fee2e2'
 })
+const specialSettings = ref({ isVisible: false, text: '', startAt: '', endAt: '', speed: 15, effect: 'scroll-left', color: '#ffffff', bgColor: '#7c3aed' })
+const isSavingSpecial = ref(false)
 
 // 載入設定
 const fetchSettings = async () => {
@@ -85,6 +113,8 @@ const fetchSettings = async () => {
   if (data && data.setting_value) {
     settings.value = { ...settings.value, ...data.setting_value }
   }
+  const { data: specialData } = await supabase.from('system_settings').select('setting_value').eq('setting_key', 'special_marquee_settings').maybeSingle()
+  if (specialData?.setting_value) specialSettings.value = { ...specialSettings.value, ...specialData.setting_value }
 }
 
 onMounted(() => fetchSettings())
@@ -99,6 +129,19 @@ const saveSettings = async () => {
   if (!error) alert('✅ 跑馬燈設定已成功儲存並同步至首頁！')
   else alert('❌ 儲存失敗')
   isSaving.value = false
+}
+const saveSpecialSettings = async () => {
+  const value = specialSettings.value
+  if (value.isVisible && (!value.text.trim() || !validTaiwanDateTime(value.startAt) || !validTaiwanDateTime(value.endAt) || value.startAt >= value.endAt)) {
+    alert('請輸入公告內容，並確認台灣時間的結束日期時間晚於開始日期時間。')
+    return
+  }
+  isSavingSpecial.value = true
+  const payload = { ...value, text: String(value.text || '').trim(), speed: Math.min(60, Math.max(1, Number(value.speed) || 15)) }
+  const { error } = await supabase.from('system_settings').upsert({ setting_key: 'special_marquee_settings', setting_value: payload }, { onConflict: 'setting_key' })
+  if (error) alert('❌ 限時跑馬燈儲存失敗')
+  else { specialSettings.value = payload; alert('✅ 限時跑馬燈已儲存') }
+  isSavingSpecial.value = false
 }
 </script>
 
@@ -124,6 +167,8 @@ const saveSettings = async () => {
 
 .save-btn { background: #3b82f6; color: white; border: none; padding: 12px 24px; border-radius: 6px; font-weight: bold; font-size: 1.1rem; cursor: pointer; transition: 0.2s; width: 100%;}
 .save-btn:hover:not(:disabled) { background: #2563eb; }
+.special-editor { margin-top: 30px; padding-top: 22px; border-top: 2px solid #cbd5e1; }
+.special-preview { border: 2px solid currentColor; }
 
 /* 預覽區塊樣式 (與首頁一致) */
 .preview-box { margin-bottom: 20px; padding: 15px; background: #fffbeb; border: 1px dashed #fcd34d; border-radius: 8px; }

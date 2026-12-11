@@ -3,6 +3,7 @@
     
     <BroadcastWidget :isIpBrownlisted="isIpBrownlisted" />
     <MarqueeWidget :marqueeData="marqueeSettings" />
+    <MarqueeWidget v-if="specialMarqueeActive" :marqueeData="specialMarqueeSettings" special />
 
     <div v-show="!isSmallSeatMapVisible" class="top-status-bar">
       <div class="clock-date-group">
@@ -85,11 +86,13 @@ import HomeActionButtons from './HomeActionButtons.vue'
 import WeatherWidget from './WeatherWidget.vue'
 import ExamSeatMap from './ExamSeatMap.vue'
 import { examSeatStatusByNumber, examStatusPalette } from '../../app/utils/examAttendance.js'
+import { formatHomeDate, isSpecialMarqueeActive } from '../../app/utils/homeDisplaySettings.js'
 // 💡 匯入 Nuxt 內建的路由跳轉功能
 import { navigateTo } from '#app' 
 
 const props = defineProps({
   marqueeSettings: { type: Object, default: () => ({}) },
+  specialMarqueeSettings: { type: Object, default: () => ({}) },
   clockConfig: { type: Object, default: () => ({}) },
   clockFontSize: Number,
   currentTime: String,
@@ -152,18 +155,18 @@ watch(() => props.isClassTime, (newIsClassTime) => {
   isButtonsCollapsed.value = !newIsClassTime
 }, { immediate: true })
 
-const currentDateStr = ref('')
+const dateTick = ref(null)
+const currentDateStr = computed(() => dateTick.value === null ? '' : formatHomeDate(dateTick.value, props.clockConfig?.dateLanguage))
+const specialMarqueeActive = computed(() => dateTick.value !== null && isSpecialMarqueeActive(props.specialMarqueeSettings, dateTick.value))
 let dateTimer = null
 
 const updateDate = () => {
-  const d = new Date()
-  const days = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六']
-  currentDateStr.value = `${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日 ${days[d.getDay()]}`
+  dateTick.value = Date.now()
 }
 
 onMounted(() => {
   updateDate()
-  dateTimer = setInterval(updateDate, 60000) 
+  dateTimer = setInterval(updateDate, 15000)
 })
 
 onUnmounted(() => {

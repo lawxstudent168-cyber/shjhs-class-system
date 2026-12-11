@@ -109,12 +109,20 @@
               <option value="aurora">23. 極光漸層 (Aurora)</option>
               <option value="lava">26. 熔岩燈 (Lava Lamp)</option>
             </optgroup>
+            <optgroup label="指針式時鐘（30 種）">
+              <option v-for="(theme, index) in analogClockThemes" :key="theme.id" :value="theme.id">{{ index + 1 }}. {{ theme.label }}</option>
+            </optgroup>
           </select>
         </div>
 
         <div class="form-group">
-          <label>📏 時間大小 (px)：</label>
+          <label>📏 數位時間大小 (px)：</label>
           <input type="number" v-model="clockConfig.size" class="edit-input size-input" min="10" max="150" title="控制下方數字時間的大小" />
+        </div>
+
+        <div v-if="isAnalogClockTheme(clockConfig.theme)" class="form-group">
+          <label>🕰️ 指針時鐘直徑 (px)：</label>
+          <input type="number" v-model.number="clockConfig.analogSize" class="edit-input size-input" min="120" max="360" />
         </div>
 
         <div class="form-group">
@@ -123,7 +131,12 @@
         </div>
 
         <div class="form-group">
-          <label>🖌️ 主題顏色：</label>
+          <label>🌐 日期語言：</label>
+          <select v-model="clockConfig.dateLanguage" class="edit-input"><option value="zh">中文日期</option><option value="en">English date</option></select>
+        </div>
+
+        <div class="form-group">
+          <label>🖌️ 數位主題／指針秒針顏色：</label>
           <div class="color-picker-box">
             <input type="color" v-model="clockConfig.color" class="color-input" />
             <span class="color-hex">{{ clockConfig.color }}</span>
@@ -136,6 +149,12 @@
             顯示 🕒 時鐘圖示
           </label>
         </div>
+      </div>
+
+      <div class="clock-preview">
+        <strong>時鐘預覽</strong>
+        <span :style="{ fontSize: `${clockConfig.dateSize || 18}px` }">{{ formatHomeDate(previewNow, clockConfig.dateLanguage) }}</span>
+        <ClockWidget :clockConfig="clockConfig" :currentTime="'10:10:30'" :unreadMsgCount="0" />
       </div>
 
       <button @click="saveClockSettings" class="save-btn clock-save-btn" :disabled="isSavingClock">
@@ -214,6 +233,8 @@
 
 <script setup>
 import { ref, computed, onMounted } from 'vue'
+import ClockWidget from '../../components/home/ClockWidget.vue'
+import { analogClockThemes, clampFontSize, formatHomeDate, isAnalogClockTheme } from '../utils/homeDisplaySettings.js'
 import { normalizeSpecialMessageDates, shiftCalendarMonth, specialMessageCalendarDays, taiwanCalendarDate } from '../utils/specialMessageSchedule.js'
 const supabase = useSupabaseClient()
 
@@ -234,7 +255,8 @@ const toggleSpecialMessageDate = date => {
     : normalizeSpecialMessageDates([...specialMessageDates.value, date])
 }
 
-const clockConfig = ref({ theme: 'classic', color: '#1e293b', size: 35, dateSize: 18, showIcon: true })
+const clockConfig = ref({ theme: 'classic', color: '#1e293b', size: 35, analogSize: 200, dateSize: 18, dateLanguage: 'zh', showIcon: true })
+const previewNow = Date.now()
 const isSavingClock = ref(false)
 
 const refreshConfig = ref({ classTime: 120, breakTime: 30, weekend: 60 })
@@ -346,7 +368,9 @@ const saveSettings = async () => {
 
 const saveClockSettings = async () => {
   isSavingClock.value = true
-  const { error } = await supabase.from('system_settings').upsert({ setting_key: 'index_clock_config', setting_value: clockConfig.value }, { onConflict: 'setting_key' })
+  const value = { ...clockConfig.value, size: clampFontSize(clockConfig.value.size, 35, 10, 150), analogSize: clampFontSize(clockConfig.value.analogSize, 200, 120, 360), dateSize: clampFontSize(clockConfig.value.dateSize, 18, 10, 80), dateLanguage: clockConfig.value.dateLanguage === 'en' ? 'en' : 'zh' }
+  const { error } = await supabase.from('system_settings').upsert({ setting_key: 'index_clock_config', setting_value: value }, { onConflict: 'setting_key' })
+  if (!error) clockConfig.value = value
   if (!error) alert('✅ 首頁時鐘樣式已成功更新！')
   else alert('❌ 儲存失敗')
   isSavingClock.value = false
@@ -398,6 +422,7 @@ const saveIndexModules = async () => {
 .selected-dates .clear-dates { color: #b91c1c; border-color: #fecaca; }
 
 .clock-settings-grid { display: flex; gap: 20px; flex-wrap: wrap; margin-bottom: 20px; padding: 15px; background: #f8fafc; border-left: 4px solid #10b981; border-radius: 4px;}
+.clock-preview { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 18px; margin-bottom: 18px; border: 1px dashed #94a3b8; border-radius: 8px; overflow: hidden; }
 .form-group { display: flex; flex-direction: column; gap: 8px; }
 .form-group label { font-weight: bold; color: #475569; }
 .edit-input { padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 1rem; outline: none; transition: border-color 0.2s;}

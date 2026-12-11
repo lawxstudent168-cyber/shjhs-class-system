@@ -59,6 +59,7 @@
             <ControlPanel 
               :isClassTime="isClassTime"
               :marqueeSettings="marqueeSettings"
+              :specialMarqueeSettings="specialMarqueeSettings"
               :clockConfig="clockConfig"
               :currentTime="currentTime"
               :unreadMsgCount="unreadMsgCount"
@@ -310,7 +311,7 @@ const {
   announcements, parentAnnouncements, isAnnouncementVisibleOnIndex, isParentAnnouncementVisibleOnIndex, isNoticeBoardVisibleOnIndex,
   scheduleData, scheduleButtonConfig, examData, autoRefreshConfig, indexModulesConfig, indexDynamicSorting, isWikiFeaturedVisible,
   youtubeSchedule, youtubeIsMuted, youtubeBlockedDates, englishSongSchedule, parentNotices, classNoteItems, allClassNoteItems, seatingChart, hygieneData,
-  marqueeSettings, unreadMsgCount, assignmentsData, assignmentSubmissionsData, excludedAssignmentIds, goodArticles,
+  marqueeSettings, specialMarqueeSettings, unreadMsgCount, assignmentsData, assignmentSubmissionsData, excludedAssignmentIds, goodArticles,
   expectedTeacherPwd, attendanceLockTime, loadTeacherPwd, fetchData
 } = useHomeData(supabase, todayISO, isIpBrownlisted, activeRoleCategory, currentIdentity, allStudents, allStudentsForLogin, todayAttendances, nowTick)
 

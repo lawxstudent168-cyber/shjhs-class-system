@@ -1,5 +1,5 @@
 <template>
-  <div v-if="marqueeData?.isVisible && marqueeData?.text" class="marquee-widget" :style="cssVars">
+  <div v-if="marqueeData?.isVisible && marqueeData?.text" class="marquee-widget" :class="{ 'special-marquee': special }" :style="cssVars" :aria-label="special ? '限時特別公告' : '班級公告'">
     <div :class="['marquee-text', `effect-${marqueeData.effect}`]">
       {{ marqueeData.text }}
     </div>
@@ -10,6 +10,7 @@
 import { computed } from 'vue'
 
 const props = defineProps({
+  special: { type: Boolean, default: false },
   marqueeData: {
     type: Object,
     default: () => ({ isVisible: false, text: '', speed: 15, effect: 'scroll-left', color: '#dc2626', bgColor: '#fee2e2' })
@@ -44,6 +45,7 @@ const cssVars = computed(() => {
   border: 1px solid rgba(0,0,0,0.05);
   box-shadow: inset 0 2px 5px rgba(0,0,0,0.02);
 }
+.special-marquee { border: 2px solid var(--mq-color); box-shadow: 0 0 12px color-mix(in srgb, var(--mq-color) 25%, transparent); }
 
 .marquee-text {
   white-space: nowrap;

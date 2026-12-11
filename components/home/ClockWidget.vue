@@ -1,9 +1,10 @@
 <template>
   <div class="clock-top-bar">
     <!-- 💡 這裡改用 --user-size 接收設定值，讓 CSS 有空間進行 RWD 縮放計算 -->
-    <div class="clock-wrapper" :class="`theme-${actualClockConfig.theme}`" :style="{ '--clk-color': actualClockConfig.color, '--user-size': actualClockConfig.size + 'px' }" :data-text="currentTime">
+    <div class="clock-wrapper" :class="[`theme-${actualClockConfig.theme}`, { 'is-analog': isAnalogClockTheme(actualClockConfig.theme) }]" :style="{ '--clk-color': actualClockConfig.color, '--user-size': actualClockConfig.size + 'px' }" :data-text="currentTime">
       <div v-if="actualClockConfig.showIcon" class="clock-icon">🕒</div>
-      <div class="clock-display-core">
+      <AnalogClockFace v-if="isAnalogClockTheme(actualClockConfig.theme)" :theme="actualClockConfig.theme" :time="currentTime" :size="actualClockConfig.analogSize" :color="actualClockConfig.color" />
+      <div v-else class="clock-display-core">
         <template v-if="actualClockConfig.theme === 'flip'">
           <span v-for="(char, i) in currentTime.split('')" :key="i" :class="char === ':' ? 'flip-colon' : 'flip-digit'">{{ char }}</span>
         </template>
@@ -19,6 +20,8 @@
 
 <script setup>
 import { computed } from 'vue'
+import AnalogClockFace from './AnalogClockFace.vue'
+import { isAnalogClockTheme } from '../../app/utils/homeDisplaySettings.js'
 
 const props = defineProps({
   clockConfig: { type: Object, default: () => ({ theme: 'classic', color: '#1e293b', size: 35, showIcon: true }) },
@@ -46,6 +49,8 @@ const actualClockConfig = computed(() => {
   max-width: 100%; box-sizing: border-box; white-space: nowrap; overflow: hidden;
 }
 .clock-icon { font-size: calc(var(--clk-size) * 1.1); display: flex; align-items: center; line-height: 1; }
+.clock-wrapper.is-analog { flex-direction: column; width: 100%; overflow: visible; gap: 5px; }
+.clock-wrapper.is-analog .clock-icon { font-size: 1.25rem; }
 
 /* --- 30 種時鐘樣式 --- */
 /* 1. 經典預設 */ .theme-classic .clock-display-core { font-weight: 900; }
