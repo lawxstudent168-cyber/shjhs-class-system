@@ -36,8 +36,8 @@
 
       <NuxtLink v-if="indexButtonSettings.assignments" to="/assignments" class="btn btn-purple">📚 作業管理</NuxtLink>
       <NuxtLink v-if="indexButtonSettings.discipline" to="/discipline" class="btn btn-dark-blue">⚖️ 秩序管理</NuxtLink>
-      <NuxtLink v-if="showHygieneButton ?? indexButtonSettings.hygiene" to="/hygiene" class="btn btn-cyan">🧹 衛生管理</NuxtLink>
-      <NuxtLink to="/sports" class="btn btn-green">運動管理</NuxtLink>
+      <NuxtLink v-if="indexButtonSettings.hygiene" to="/hygiene" class="btn btn-cyan">🧹 衛生管理</NuxtLink>
+      <NuxtLink v-if="showSportsButton !== false" to="/sports" class="btn btn-green">運動管理</NuxtLink>
       <NuxtLink v-if="indexButtonSettings.seats" to="/seats" class="btn btn-seat">🪑 座位管理</NuxtLink>
       <NuxtLink v-if="indexButtonSettings.manageSchedule" to="/schedule" class="btn btn-amber">⚙️ 課表管理</NuxtLink>
 
@@ -96,7 +96,7 @@ onMounted(loadSpecialMessageDates)
 const showSportsDetails = useState('sports-details-open', () => false)
 const props = defineProps({
   hasSportsDetails: Boolean,
-  showHygieneButton: { type: Boolean, default: undefined },
+  showSportsButton: { type: Boolean, default: undefined },
   scheduleDisplay: Object,
   scheduleButtonConfig: Object,
   isIpBrownlisted: Boolean,

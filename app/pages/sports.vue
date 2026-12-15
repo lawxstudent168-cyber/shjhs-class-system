@@ -20,7 +20,7 @@
       <nav class="sports-tabs" aria-label="運動管理分頁">
         <button v-for="(label, key) in tabs" :key="key" type="button" :aria-pressed="tab === key" @click="tab = key">{{ label }}</button>
       </nav>
-      <label class="publish"><input v-model="showHygieneButton" type="checkbox" /> 首頁顯示「衛生管理」按鈕</label>
+      <label class="publish"><input v-model="showSportsButton" type="checkbox" /> 首頁顯示「運動管理」按鈕</label>
       <label class="publish"><input v-model="visible" type="checkbox" /> 首頁顯示「顯示運動會細節」按鈕</label>
       <label>運動會日期 <input v-model="date" type="date" /></label>
       <label>全班座號 <input v-model="roster" placeholder="例如 1、2、3" /></label>
@@ -89,7 +89,7 @@ const extraJobs = ref([])
 const tabs = { events: '參賽名單', jobs: '搬餐與額外工作', rest: '休息區與場地圖' }
 const tab = ref('events')
 const visible = ref(false)
-const showHygieneButton = ref(true)
+const showSportsButton = ref(true)
 const boys = ref('')
 const girls = ref('')
 const marker = ref(null)
@@ -131,7 +131,7 @@ async function unlock() {
       try { saved = JSON.parse(localStorage.getItem(key) || 'null') } catch { /* A fresh plan remains available. */ }
     }
     visible.value = saved?.visible === true
-    showHygieneButton.value = result.plan?.showHygieneButton ?? result.defaultHygieneButton
+    showSportsButton.value = result.plan?.showSportsButton !== false
     boys.value = saved?.boys ?? sorted(events.value.flatMap(row => [row[1], row[3]].flatMap(seatNumbers))).join('、')
     girls.value = saved?.girls ?? sorted(events.value.flatMap(row => [row[2], row[4]].flatMap(seatNumbers))).join('、')
     marker.value = saved?.marker ?? null
@@ -171,7 +171,7 @@ async function save() {
   busy.value = true
   try {
     await $fetch('/api/sports-day', { method: 'POST', body: { password: teacherPassword,
-      plan: { title: title.value, intro: intro.value, extraJobs: extraJobs.value, date: date.value, roster: roster.value, events: events.value, lunch: lunch.value, visible: visible.value, showHygieneButton: showHygieneButton.value, boys: boys.value, girls: girls.value, marker: marker.value, seatRows: seatRows.value, mapLabels: mapLabels.value }
+      plan: { title: title.value, intro: intro.value, extraJobs: extraJobs.value, date: date.value, roster: roster.value, events: events.value, lunch: lunch.value, visible: visible.value, showSportsButton: showSportsButton.value, boys: boys.value, girls: girls.value, marker: marker.value, seatRows: seatRows.value, mapLabels: mapLabels.value }
     } })
     message.value = '名單已儲存至資料庫。'
   } catch (error) {

@@ -54,7 +54,7 @@
       <HomeActionButtons 
         :scheduleDisplay="scheduleDisplay"
         :hasSportsDetails="hasSportsDetails"
-        :showHygieneButton="showHygieneButton"
+        :showSportsButton="showSportsButton"
         :scheduleButtonConfig="scheduleButtonConfig"
         :isIpBrownlisted="isIpBrownlisted"
         :examData="examData"
@@ -94,7 +94,7 @@ import { navigateTo } from '#app'
 
 const props = defineProps({
   hasSportsDetails: Boolean,
-  showHygieneButton: { type: Boolean, default: undefined },
+  showSportsButton: { type: Boolean, default: undefined },
   marqueeSettings: { type: Object, default: () => ({}) },
   specialMarqueeSettings: { type: Object, default: () => ({}) },
   clockConfig: { type: Object, default: () => ({}) },
