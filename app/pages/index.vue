@@ -184,6 +184,7 @@
           :privacyFilter="privacyFilter"
           :formatNL="formatNL"
         />
+        <SportsDayBoard />
       </div>
       
       <div v-else class="unverified-placeholder">
@@ -236,6 +237,7 @@ import ExamDashboard from '~~/components/home/ExamDashboard.vue'
 import AttendanceGrid from '~~/components/home/AttendanceGrid.vue'
 import ContactBook from '~~/components/home/ContactBook.vue'
 import ClassNotes from '~~/components/home/ClassNotes.vue'
+import SportsDayBoard from '~~/components/home/SportsDayBoard.vue'
 import SeatingAndHygiene from '~~/components/home/SeatingAndHygiene.vue'
 import NoticeBoards from '~~/components/home/NoticeBoards.vue'
 import ControlPanel from '~~/components/home/ControlPanel.vue'

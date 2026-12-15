@@ -24,7 +24,7 @@
 
     <!-- 🎯 所有功能按鈕 -->
     <div class="button-group">
-      <NuxtLink to="/sports" class="btn btn-green">運動相關</NuxtLink>
+      <NuxtLink to="/sports" class="btn btn-green">運動管理</NuxtLink>
       <NuxtLink v-if="indexButtonSettings.parentBind" to="/parent-bind" class="btn btn-orange">👨‍👩‍👧 綁定</NuxtLink>
       <NuxtLink v-if="indexButtonSettings.parentMsg" to="/parent-message" class="btn btn-green">💬 家長私訊</NuxtLink>
       <NuxtLink v-if="indexButtonSettings.studentMsg" to="/student-message" class="btn btn-blue">💬 學生私訊</NuxtLink>

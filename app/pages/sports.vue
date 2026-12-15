@@ -1,15 +1,16 @@
 <template>
   <main class="sports">
-    <NuxtLink to="/">返回首頁</NuxtLink>
-    <h1>運動相關</h1>
+    <NuxtLink to="/">← 返回首頁</NuxtLink>
+    <header><h1>運動管理</h1></header>
     <form v-if="!unlocked" @submit.prevent="unlock">
       <label>導師動態密碼 <input v-model="password" type="password" required /></label>
       <button :disabled="busy">進入</button>
       <p v-if="message" role="alert">{{ message }}</p>
     </form>
-    <section v-else>
+    <section v-else class="editor">
       <h2>運動會專區</h2>
       <p>名單依照片轉錄，座號可直接修改。趣味競賽男生候補欄被裁切，請核對原表後補填。大隊接力男生第三棒暫錄為 1 號，請確認。</p>
+      <label class="publish"><input v-model="visible" type="checkbox" /> 儲存後顯示於首頁底部</label>
       <label>運動會日期 <input v-model="date" type="date" /></label>
       <label>全班座號 <input v-model="roster" placeholder="例如 1、2、3" /></label>
       <p v-if="!roster">請填入全班座號，才能計算未參賽名單。</p>
@@ -23,11 +24,11 @@
         </table>
       </div>
       <button @click="events.push(['', '', '', '', ''])">新增項目</button>
-      <p>參賽座號（含候補） {{ participantSeats.join('、') || '無' }}</p>
+      <p>正選參賽座號 {{ participantSeats.join('、') || '無' }}</p>
       <p v-if="rosterSeats.length">未參賽座號（優先搬餐） <strong>{{ available.join('、') || '無' }}</strong></p>
       <p v-if="outsideRoster.length" role="alert">參賽名單中有不在全班名單的座號 {{ outsideRoster.join('、') }}</p>
       <h3>運動會當天午餐搬餐組</h3>
-      <p>依照片的六項工作與 10 個人力位置優先安排未參賽者，可手動修改。候補算作參賽。</p>
+      <p>依照片的六項工作與 10 個人力位置優先安排未參賽者，可手動修改。候補不計入參賽。</p>
       <button :disabled="!available.length" @click="suggest">依未參賽座號建議排班</button>
       <div class="table-scroll">
         <table class="lunch"><tbody>
@@ -36,7 +37,7 @@
         </tbody></table>
       </div>
       <p v-if="lunchParticipants.length">已排入搬餐的參賽者 {{ lunchParticipants.join('、') }}</p>
-      <button @click="save">儲存名單到此瀏覽器</button>
+      <button class="primary" :disabled="busy" @click="save">儲存名單</button>
       <button @click="print">列印名單</button>
       <p role="status">{{ message }}</p>
     </section>
@@ -45,10 +46,13 @@
 
 <script setup>
 import { computed, ref } from 'vue'
+import { sportsSeatNumbers as seatNumbers } from '../utils/sportsDay.js'
 
 const supabase = useSupabaseClient()
 const password = ref('')
 const unlocked = ref(false)
+const visible = ref(false)
+let teacherPassword = ''
 const busy = ref(false)
 const message = ref('')
 const date = ref('')
@@ -58,11 +62,9 @@ const lunch = ref(Array(6).fill(''))
 const key = 'sports-day-plan-v1'
 const headings = ['項目', '男生', '女生', '男生候補', '女生候補']
 const jobs = [['飯盒', '3-1'], ['大菜盒 A', '3-3'], ['大菜盒 B', '3-3'], ['小菜盒', '3-4'], ['湯桶', '3-2'], ['水／飲料／候補', '3-5']]
-const seatNumbers = text => String(text ?? '').normalize('NFKC').split(/[、,，\s]+/)
-  .filter(token => /^\d+號?$/.test(token)).map(token => parseInt(token, 10)).filter(number => number > 0)
 const sorted = numbers => [...new Set(numbers)].sort((a, b) => a - b)
 const rosterSeats = computed(() => sorted(seatNumbers(roster.value)))
-const participantSeats = computed(() => sorted(events.value.flatMap(row => row.slice(1).flatMap(seatNumbers))))
+const participantSeats = computed(() => sorted(events.value.flatMap(row => row.slice(1, 3).flatMap(seatNumbers))))
 const available = computed(() => rosterSeats.value.filter(seat => !participantSeats.value.includes(seat)))
 const outsideRoster = computed(() => rosterSeats.value.length ? participantSeats.value.filter(seat => !rosterSeats.value.includes(seat)) : [])
 const lunchParticipants = computed(() => sorted(lunch.value.flatMap(seatNumbers)).filter(seat => participantSeats.value.includes(seat)))
@@ -71,9 +73,14 @@ async function unlock() {
   busy.value = true
   message.value = ''
   try {
-    events.value = await $fetch('/api/sports-day', { method: 'POST', body: { password: password.value } })
-    let saved
-    try { saved = JSON.parse(localStorage.getItem(key) || 'null') } catch { /* A fresh plan remains available. */ }
+    const result = await $fetch('/api/sports-day', { method: 'POST', body: { password: password.value } })
+    teacherPassword = password.value
+    events.value = result.defaults
+    let saved = result.plan
+    if (!saved) {
+      try { saved = JSON.parse(localStorage.getItem(key) || 'null') } catch { /* A fresh plan remains available. */ }
+    }
+    visible.value = saved?.visible === true
     if (saved) {
       date.value = saved.date || ''
       roster.value = saved.roster || ''
@@ -101,16 +108,33 @@ function suggest() {
   lunch.value = groups.map(group => group.join('、'))
 }
 
-function save() {
+async function save() {
+  busy.value = true
   try {
-    localStorage.setItem(key, JSON.stringify({ date: date.value, roster: roster.value, events: events.value, lunch: lunch.value }))
-    message.value = '已儲存至此瀏覽器。'
-  } catch { message.value = '無法儲存，請確認瀏覽器允許網站儲存資料。' }
+    await $fetch('/api/sports-day', { method: 'POST', body: { password: teacherPassword,
+      plan: { date: date.value, roster: roster.value, events: events.value, lunch: lunch.value, visible: visible.value }
+    } })
+    message.value = '名單已儲存至資料庫。'
+  } catch (error) {
+    if (error.statusCode === 401) {
+      const renewed = window.prompt('日期已變更，請輸入今日導師動態密碼，再按儲存。')
+      if (renewed) teacherPassword = renewed
+    }
+    message.value = '儲存失敗，編輯內容仍保留。'
+  } finally {
+    busy.value = false
+  }
 }
 const print = () => window.print()
 </script>
 
 <style scoped>
+.sports header { padding: 16px 22px; margin: 12px 0; background: #0f766e; color: white; border-radius: 10px; }
+.sports h1 { margin: 0; }
+.editor, .sports form { padding: 20px; background: white; border: 1px solid #cbd5e1; border-radius: 10px; box-shadow: 0 3px 12px #0f172a12; }
+.sports th { background: #f0fdfa; }
+.sports .primary { background: #0f766e; color: white; font-weight: 700; }
+.sports .publish { padding: 8px; background: #f0fdfa; border-radius: 6px; }
 .sports { max-width: 1120px; margin: auto; padding: 24px; color: #172b27; }
 .sports label { display: inline-flex; gap: 8px; align-items: center; margin: 8px 16px 8px 0; flex-wrap: wrap; }
 .sports input, .sports button { padding: 8px; border: 1px solid #879e98; border-radius: 6px; font: inherit; }
