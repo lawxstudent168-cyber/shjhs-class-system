@@ -1,10 +1,13 @@
 <template>
-  <main class="sports">
-    <NuxtLink to="/">← 返回首頁</NuxtLink>
-    <header><h1>運動管理</h1></header>
+  <main class="sports" :class="{ locked: !unlocked }">
+    <NuxtLink v-if="unlocked" to="/">← 返回首頁</NuxtLink>
+    <header v-if="unlocked"><h1>運動管理</h1></header>
     <form v-if="!unlocked" @submit.prevent="unlock">
-      <label>導師動態密碼 <input v-model="password" type="password" inputmode="numeric" autocomplete="off" required /></label>
-      <button :disabled="busy">進入</button>
+      <h1>班級運動管理系統</h1>
+      <p class="login-note">此區域僅限導師進入</p>
+      <label>請輸入導師動態密碼 <input v-model="password" type="password" inputmode="numeric" autocomplete="off" required /></label>
+      <button :disabled="busy">解鎖進入</button>
+      <NuxtLink to="/">← 返回首頁</NuxtLink>
       <p v-if="message" role="alert">{{ message }}</p>
     </form>
     <section v-else class="editor">
@@ -32,6 +35,9 @@
         </table>
       </div>
       <button @click="events.push(['', '', '', '', ''])">新增項目</button>
+      <h3>各座號參賽次數</h3>
+      <p>每項個人賽與大隊接力各算一次，候補與趣味競賽不計。</p>
+      <div class="counts"><span v-for="seat in countSeats" :key="seat">{{ seat }} 號 · <strong>{{ entryCounts.get(seat) || 0 }} 次</strong></span></div>
       <p>正選參賽座號 {{ participantSeats.join('、') || '無' }}</p>
       <p v-if="rosterSeats.length">優先搬餐座號 <strong>{{ available.join('、') || '無' }}</strong></p>
       <p v-if="outsideRoster.length" role="alert">參賽名單中有不在全班名單的座號 {{ outsideRoster.join('、') }}</p>
@@ -71,7 +77,7 @@
 <script setup>
 import { computed, ref } from 'vue'
 import SportsDayRest from '../../components/home/SportsDayRest.vue'
-import { sportsSeatNumbers as seatNumbers, sportsLunchExcluded } from '../utils/sportsDay.js'
+import { sportsSeatNumbers as seatNumbers, sportsLunchExcluded, sportsEntryCounts } from '../utils/sportsDay.js'
 
 const supabase = useSupabaseClient()
 const password = ref('')
@@ -104,6 +110,8 @@ const unseated = computed(() => {
   return rosterSeats.value.filter(seat => !seated.has(seat))
 })
 const participantSeats = computed(() => sorted(events.value.flatMap(row => row.slice(1, 3).flatMap(seatNumbers))))
+const entryCounts = computed(() => sportsEntryCounts(events.value))
+const countSeats = computed(() => sorted([...rosterSeats.value, ...entryCounts.value.keys()]))
 const excluded = computed(() => sportsLunchExcluded(events.value))
 const available = computed(() => rosterSeats.value.filter(seat => !excluded.value.has(seat)))
 const outsideRoster = computed(() => rosterSeats.value.length ? participantSeats.value.filter(seat => !rosterSeats.value.includes(seat)) : [])
@@ -177,6 +185,15 @@ const print = () => window.print()
 </script>
 
 <style scoped>
+.sports.locked { max-width: none; min-height: 90svh; display: grid; place-items: center; background: #f4f6f8; }
+.sports.locked form { width: min(100%, 480px); max-width: none; box-sizing: border-box; padding: clamp(22px, 6vw, 40px); gap: 16px; background: white; }
+.sports.locked form h1 { font-size: clamp(1.35rem, 5vw, 1.7rem); }
+.sports.locked form label { text-align: left; gap: 6px; }
+.sports.locked form button { background: #087e9c; color: white; min-height: 44px; margin: 0; font-weight: bold; }
+.login-note { color: #64748b; margin: 0; }
+.counts { display: flex; flex-wrap: wrap; gap: 8px; }
+.counts span { border: 1px solid #d7dee5; padding: 6px 10px; border-radius: 6px; }
+
 .toolbar { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
 .sports-tabs { display: flex; flex-wrap: wrap; gap: 8px; border-bottom: 2px solid #ddd5c9; padding-bottom: 8px; }
 .sports-tabs button[aria-pressed="true"] { background: #3e516a; color: white; }

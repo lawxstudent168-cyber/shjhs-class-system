@@ -9,6 +9,8 @@
         <tbody><tr v-for="(row, index) in plan.events" :key="index"><td v-for="(cell, column) in row" :key="column">{{ cell || '—' }}</td></tr></tbody>
       </table>
     </div>
+    <h3>各座號參賽次數</h3>
+    <p class="counts"><span v-for="seat in countSeats" :key="seat">{{ seat }} 號 · {{ counts.get(seat) || 0 }} 次</span></p>
     <p>優先搬餐座號{{ unassigned }}</p>
     <h3>午餐搬餐組</h3>
     <div class="scroll">
@@ -31,10 +33,12 @@
 <script setup>
 import { computed } from 'vue'
 import SportsDayRest from './SportsDayRest.vue'
-import { sportsSeatNumbers, sportsLunchExcluded } from '../../app/utils/sportsDay.js'
+import { sportsSeatNumbers, sportsLunchExcluded, sportsEntryCounts } from '../../app/utils/sportsDay.js'
 
 const jobs = ['飯盒', '大菜盒 A', '大菜盒 B', '小菜盒', '湯桶', '水／飲料／候補']
 const props = defineProps({ plan: { type: Object, required: true } })
+const counts = computed(() => sportsEntryCounts(props.plan.events))
+const countSeats = computed(() => [...new Set([...sportsSeatNumbers(props.plan.roster), ...counts.value.keys()])].sort((a, b) => a - b))
 const unassigned = computed(() => {
   const participants = sportsLunchExcluded(props.plan.events)
   const available = [...new Set(sportsSeatNumbers(props.plan.roster))].filter(seat => !participants.has(seat)).sort((a, b) => a - b)
@@ -43,6 +47,8 @@ const unassigned = computed(() => {
 </script>
 
 <style scoped>
+.counts { display: flex; flex-wrap: wrap; gap: 8px; }
+.counts span { padding: 6px 10px; border: 1px solid #d7dee5; border-radius: 6px; }
 .sports-board { margin-top: 20px; padding: 20px; border: 1px solid #cbd5e1; border-radius: 10px; background: white; color: #172b27; }
 .intro { white-space: pre-wrap; }
 .scroll { overflow-x: auto; }
