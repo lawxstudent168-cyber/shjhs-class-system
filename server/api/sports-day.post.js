@@ -1,4 +1,4 @@
-import { mediaClient } from '../utils/privateMessageMedia.js'
+import { serverSupabaseClient } from '#supabase/server'
 import { taiwanDateISO } from '../../app/utils/examSchedule.js'
 
 export default defineEventHandler(async event => {
@@ -8,7 +8,7 @@ export default defineEventHandler(async event => {
     throw createError({ statusCode: 401, statusMessage: 'Invalid teacher password' })
   }
   setResponseHeader(event, 'Cache-Control', 'no-store')
-  const db = mediaClient(useRuntimeConfig(event))
+  const db = await serverSupabaseClient(event)
   if (plan !== undefined) {
     const rowsValid = Array.isArray(plan?.events) && plan.events.length <= 100 && plan.events.every(row => Array.isArray(row) && row.length === 5 && row.every(shortText))
     if (!rowsValid || !shortText(plan.roster) || !shortText(plan.date) || typeof plan.visible !== 'boolean' ||
