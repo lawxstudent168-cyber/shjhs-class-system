@@ -24,7 +24,7 @@
         <tbody><tr><td v-for="(job, index) in plan.extraJobs" :key="index">{{ job[1] }}</td></tr></tbody>
       </table></div>
     </template>
-    <SportsDayRest :boys="plan.boys" :girls="plan.girls" :marker="plan.marker" />
+    <SportsDayRest :boys="plan.boys" :girls="plan.girls" :marker="plan.marker" :seat-rows="plan.seatRows" :map-labels="plan.mapLabels" />
   </section>
 </template>
 
@@ -48,5 +48,5 @@ const unassigned = computed(() => {
 .scroll { overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; }
 th, td { padding: 8px; border: 1px solid #cbd5e1; text-align: center; }
-th { background: #f0fdfa; }
+th { background: #f5f0e8; }
 </style>

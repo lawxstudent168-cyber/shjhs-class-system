@@ -1,4 +1,4 @@
-import { serverSupabaseClient } from '#supabase/server'
+import { sportsDatabase, sportsDatabaseError } from '../utils/sportsDatabase.js'
 import { taiwanDateISO } from '../../app/utils/examSchedule.js'
 
 export default defineEventHandler(async event => {
@@ -8,31 +8,38 @@ export default defineEventHandler(async event => {
     throw createError({ statusCode: 401, statusMessage: 'Invalid teacher password' })
   }
   setResponseHeader(event, 'Cache-Control', 'no-store')
-  const db = await serverSupabaseClient(event)
+  const db = await sportsDatabase(event, { write: plan !== undefined })
   if (plan !== undefined) {
     const rowsValid = Array.isArray(plan?.events) && plan.events.length <= 100 && plan.events.every(row => Array.isArray(row) && row.length === 5 && row.every(shortText))
     if (!rowsValid || !shortText(plan.roster) || !shortText(plan.date) || typeof plan.visible !== 'boolean' ||
         !Array.isArray(plan.lunch) || plan.lunch.length !== 6 || !plan.lunch.every(shortText)) {
       throw createError({ statusCode: 400, statusMessage: 'Invalid sports plan' })
     }
-    const { events, roster, date, visible, lunch, boys = '', girls = '', marker = null, title = '運動會專區', intro = '', extraJobs = [] } = plan
+    const { events, roster, date, visible, lunch, boys = '', girls = '', marker = null, title = '運動會專區', intro = '', extraJobs = [], seatRows = null, mapLabels = null } = plan
     if (typeof title !== 'string' || title.length > 100 || typeof intro !== 'string' || intro.length > 3000 ||
         !Array.isArray(extraJobs) || extraJobs.length > 20 ||
         !extraJobs.every(row => Array.isArray(row) && row.length === 2 && row.every(shortText))) {
       throw createError({ statusCode: 400, statusMessage: 'Invalid sports details' })
     }
+    const validText = value => typeof value === 'string' && value.length <= 80
+    const validSeats = seatRows === null || (Array.isArray(seatRows) && seatRows.length === 4 &&
+      seatRows.every(row => Array.isArray(row) && row.length <= 40 && row.every(validText)))
+    const sizes = { north: 14, south: 14, west: 7, east: 1, track: 9 }
+    const validLabels = mapLabels === null || Object.entries(sizes).every(([key, size]) =>
+      Array.isArray(mapLabels?.[key]) && mapLabels[key].length === size && mapLabels[key].every(validText))
+    if (!validSeats || !validLabels) throw createError({ statusCode: 400, statusMessage: 'Invalid seat or map labels' })
     const validMarker = marker === null || [marker?.x, marker?.y].every(value => Number.isFinite(value) && value >= 0 && value <= 100)
     if (!shortText(boys) || !shortText(girls) || !validMarker) {
       throw createError({ statusCode: 400, statusMessage: 'Invalid rest area' })
     }
     const { error } = await db.from('system_settings').upsert({
-      setting_key: 'sports_day_plan', setting_value: { events, roster, date, visible, lunch, boys, girls, marker, title, intro, extraJobs }
+      setting_key: 'sports_day_plan', setting_value: { events, roster, date, visible, lunch, boys, girls, marker, title, intro, extraJobs, seatRows, mapLabels: mapLabels && Object.fromEntries(Object.keys(sizes).map(key => [key, mapLabels[key]])) }
     }, { onConflict: 'setting_key' })
-    if (error) throw createError({ statusCode: 502, statusMessage: 'Could not save sports plan' })
+    if (error) sportsDatabaseError(error, 'save')
     return { saved: true }
   }
   const { data, error } = await db.from('system_settings').select('setting_value').eq('setting_key', 'sports_day_plan').maybeSingle()
-  if (error) throw createError({ statusCode: 502, statusMessage: 'Could not load sports plan' })
+  if (error) sportsDatabaseError(error, 'load')
   return { plan: data?.setting_value ?? null, defaults: [
     ['100 公尺', '6', '21', '', ''],
     ['200 公尺', '1', '18、16', '', ''],

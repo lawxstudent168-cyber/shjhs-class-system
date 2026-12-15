@@ -17,7 +17,6 @@
       <nav class="sports-tabs" aria-label="運動管理分頁">
         <button v-for="(label, key) in tabs" :key="key" type="button" :aria-pressed="tab === key" @click="tab = key">{{ label }}</button>
       </nav>
-      <p>名單依照片轉錄，座號可直接修改。趣味競賽男生候補欄被裁切，請核對原表後補填。大隊接力男生第三棒暫錄為 1 號，請確認。</p>
       <label class="publish"><input v-model="visible" type="checkbox" /> 儲存後在首頁提供「顯示運動會細節」按鈕</label>
       <label>運動會日期 <input v-model="date" type="date" /></label>
       <label>全班座號 <input v-model="roster" placeholder="例如 1、2、3" /></label>
@@ -61,7 +60,8 @@
         <label>女生座號 <input v-model="girls" placeholder="例如 15、16、17" /></label>
       </div>
       <p v-if="unseated.length" role="status">尚未排入休息區的座號：{{ unseated.join('、') }}。請補入男生或女生座號欄。</p>
-      <SportsDayRest :boys="boys" :girls="girls" v-model:marker="marker" editable />
+      <button v-if="seatRows" @click="seatRows = null">依男女座號重新排座</button>
+      <SportsDayRest :boys="boys" :girls="girls" v-model:marker="marker" v-model:seat-rows="seatRows" v-model:map-labels="mapLabels" editable />
       </div>
       <p role="status">{{ message }}</p>
     </section>
@@ -85,6 +85,8 @@ const visible = ref(false)
 const boys = ref('')
 const girls = ref('')
 const marker = ref(null)
+const seatRows = ref(null)
+const mapLabels = ref(null)
 let teacherPassword = ''
 const busy = ref(false)
 const message = ref('')
@@ -122,6 +124,8 @@ async function unlock() {
     boys.value = saved?.boys ?? sorted(events.value.flatMap(row => [row[1], row[3]].flatMap(seatNumbers))).join('、')
     girls.value = saved?.girls ?? sorted(events.value.flatMap(row => [row[2], row[4]].flatMap(seatNumbers))).join('、')
     marker.value = saved?.marker ?? null
+    seatRows.value = saved?.seatRows ?? null
+    mapLabels.value = saved?.mapLabels ?? null
     if (saved) {
       title.value = saved.title ?? '運動會專區'
       intro.value = saved.intro ?? ''
@@ -156,7 +160,7 @@ async function save() {
   busy.value = true
   try {
     await $fetch('/api/sports-day', { method: 'POST', body: { password: teacherPassword,
-      plan: { title: title.value, intro: intro.value, extraJobs: extraJobs.value, date: date.value, roster: roster.value, events: events.value, lunch: lunch.value, visible: visible.value, boys: boys.value, girls: girls.value, marker: marker.value }
+      plan: { title: title.value, intro: intro.value, extraJobs: extraJobs.value, date: date.value, roster: roster.value, events: events.value, lunch: lunch.value, visible: visible.value, boys: boys.value, girls: girls.value, marker: marker.value, seatRows: seatRows.value, mapLabels: mapLabels.value }
     } })
     message.value = '名單已儲存至資料庫。'
   } catch (error) {
@@ -164,7 +168,7 @@ async function save() {
       const renewed = window.prompt('日期已變更，請輸入今日導師動態密碼，再按儲存。')
       if (renewed) teacherPassword = renewed
     }
-    message.value = '儲存失敗，編輯內容仍保留。'
+    message.value = error.data?.statusMessage === 'Sports database configuration required' ? '儲存失敗：伺服器缺少可寫入本班資料庫的金鑰。' : '儲存失敗，編輯內容仍保留。'
   } finally {
     busy.value = false
   }
@@ -174,25 +178,26 @@ const print = () => window.print()
 
 <style scoped>
 .toolbar { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
-.sports-tabs { display: flex; flex-wrap: wrap; gap: 8px; border-bottom: 2px solid #bfdbfe; padding-bottom: 8px; }
-.sports-tabs button[aria-pressed="true"] { background: #1d4ed8; color: white; }
+.sports-tabs { display: flex; flex-wrap: wrap; gap: 8px; border-bottom: 2px solid #ddd5c9; padding-bottom: 8px; }
+.sports-tabs button[aria-pressed="true"] { background: #3e516a; color: white; }
 .sports textarea { max-width: 100%; box-sizing: border-box; font: inherit; }
 @media screen { .inactive { display: none; } }
 @media print { .sports-tabs { display: none; } }
-.sports header { padding: 16px 22px; margin: 12px 0; background: #0f766e; color: white; border-radius: 10px; }
+.sports { background: #f8f6f1; }
+.sports header { padding: 16px 22px; margin: 12px 0; background: #26364a; color: white; border-radius: 10px; }
 .sports h1 { margin: 0; text-align: center; }
 .sports form { max-width: 420px; margin: 20px auto; text-align: center; display: grid; gap: 8px; }
 .sports form label { display: grid; margin: 0; }
 .sports form input { min-width: 0; width: 100%; box-sizing: border-box; }
 @media (max-width: 600px) { .sports { padding: 12px !important; } .editor { padding: 12px !important; } .rest-inputs input { width: 100%; box-sizing: border-box; } }
 .editor, .sports form { padding: 20px; background: white; border: 1px solid #cbd5e1; border-radius: 10px; box-shadow: 0 3px 12px #0f172a12; }
-.sports th { background: #f0fdfa; }
-.sports .primary { background: #0f766e; color: white; font-weight: 700; }
-.sports .publish { padding: 8px; background: #f0fdfa; border-radius: 6px; }
-.sports { max-width: 1120px; margin: auto; padding: 24px; color: #172b27; }
+.sports th { background: #f5f0e8; }
+.sports .primary { background: #26364a; color: white; font-weight: 700; }
+.sports .publish { padding: 8px; background: #f5f0e8; border-radius: 6px; }
+.sports { max-width: 1120px; margin: auto; padding: 24px; color: #293546; }
 .sports label { display: inline-flex; gap: 8px; align-items: center; margin: 8px 16px 8px 0; flex-wrap: wrap; }
 .sports input, .sports button { padding: 8px; border: 1px solid #879e98; border-radius: 6px; font: inherit; }
-.sports button { background: #e5f4ee; cursor: pointer; margin: 4px; }
+.sports button { background: #ebe6dd; cursor: pointer; margin: 4px; }
 .sports button:disabled { opacity: .55; cursor: default; }
 .table-scroll { overflow-x: auto; margin: 12px 0; }
 table { width: 100%; border-collapse: collapse; background: white; }

@@ -1,10 +1,10 @@
-import { serverSupabaseClient } from '#supabase/server'
+import { sportsDatabase, sportsDatabaseError } from '../utils/sportsDatabase.js'
 
 export default defineEventHandler(async event => {
   setResponseHeader(event, 'Cache-Control', 'no-store')
-  const db = await serverSupabaseClient(event)
+  const db = await sportsDatabase(event)
   const { data, error } = await db.from('system_settings')
     .select('setting_value').eq('setting_key', 'sports_day_plan').maybeSingle()
-  if (error) throw createError({ statusCode: 502, statusMessage: 'Could not load sports plan' })
+  if (error) sportsDatabaseError(error, 'load')
   return { plan: data?.setting_value?.visible === true ? data.setting_value : null }
 })
