@@ -7,6 +7,7 @@ export const homeButtonList = [
   { key: 'assignments', label: '📚 作業管理' },
   { key: 'discipline', label: '⚖️ 秩序管理' },
   { key: 'hygiene', label: '🧹 衛生管理' },
+  { key: 'sports', label: '運動管理' },
   { key: 'seats', label: '🪑 座位管理' },
   { key: 'manageSchedule', label: '⚙️ 課表管理' },
   { key: 'broadcast', label: '📢 教師廣播站' },
@@ -20,7 +21,7 @@ export const homeButtonList = [
 ]
 
 const shared = { parentBind: false, parentMsg: false, studentMsg: false, parentLeave: false, schedule: true,
-  assignments: true, discipline: true, hygiene: true, seats: true, manageSchedule: false, broadcast: false,
+  assignments: true, discipline: true, hygiene: true, sports: true, seats: true, manageSchedule: false, broadcast: false,
   exams: false, emergency: true, admin: false, showSeats: false, smallSeatMap: false,
   showHygiene: false, contactHistory: false }
 

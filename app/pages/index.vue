@@ -60,7 +60,6 @@
               :isClassTime="isClassTime"
               :marqueeSettings="marqueeSettings"
               :hasSportsDetails="Boolean(sportsData?.plan)"
-              :showSportsButton="sportsData?.showSportsButton"
               :specialMarqueeSettings="specialMarqueeSettings"
               :clockConfig="clockConfig"
               :currentTime="currentTime"

@@ -6,5 +6,5 @@ export default defineEventHandler(async event => {
   const { data, error } = await db.from('system_settings')
     .select('setting_value').eq('setting_key', 'sports_day_plan').maybeSingle()
   if (error) sportsDatabaseError(error, 'load')
-  return { showSportsButton: data?.setting_value?.showSportsButton, plan: data?.setting_value?.visible === true ? data.setting_value : null }
+  return { plan: data?.setting_value?.visible === true ? data.setting_value : null }
 })
