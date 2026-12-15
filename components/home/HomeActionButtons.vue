@@ -23,9 +23,7 @@
     </button>
 
     <!-- 🎯 所有功能按鈕 -->
-    <div class="sports-entry"><NuxtLink to="/sports" class="btn btn-green">運動管理</NuxtLink></div>
     <div class="button-group">
-      <button v-if="hasSportsDetails" type="button" class="btn btn-indigo" :aria-expanded="showSportsDetails" @click="showSportsDetails = !showSportsDetails">{{ showSportsDetails ? '隱藏運動會細節' : '顯示運動會細節' }}</button>
 
       <NuxtLink v-if="indexButtonSettings.parentBind" to="/parent-bind" class="btn btn-orange">👨‍👩‍👧 綁定</NuxtLink>
       <NuxtLink v-if="indexButtonSettings.parentMsg" to="/parent-message" class="btn btn-green">💬 家長私訊</NuxtLink>
@@ -38,7 +36,8 @@
 
       <NuxtLink v-if="indexButtonSettings.assignments" to="/assignments" class="btn btn-purple">📚 作業管理</NuxtLink>
       <NuxtLink v-if="indexButtonSettings.discipline" to="/discipline" class="btn btn-dark-blue">⚖️ 秩序管理</NuxtLink>
-      <NuxtLink v-if="indexButtonSettings.hygiene" to="/hygiene" class="btn btn-cyan">🧹 衛生管理</NuxtLink>            
+      <NuxtLink v-if="showHygieneButton ?? indexButtonSettings.hygiene" to="/hygiene" class="btn btn-cyan">🧹 衛生管理</NuxtLink>
+      <NuxtLink to="/sports" class="btn btn-green">運動管理</NuxtLink>
       <NuxtLink v-if="indexButtonSettings.seats" to="/seats" class="btn btn-seat">🪑 座位管理</NuxtLink>
       <NuxtLink v-if="indexButtonSettings.manageSchedule" to="/schedule" class="btn btn-amber">⚙️ 課表管理</NuxtLink>
 
@@ -65,6 +64,7 @@
       </button>
       
       <NuxtLink v-if="isHistoryVisibleOnIndex && indexButtonSettings.contactHistory" to="/history" class="btn btn-pink">📅 查詢近期聯絡簿</NuxtLink>
+      <button v-if="hasSportsDetails" type="button" class="btn btn-indigo" :aria-expanded="showSportsDetails" @click="showSportsDetails = !showSportsDetails">{{ showSportsDetails ? '隱藏運動會細節' : '顯示運動會細節' }}</button>
     </div>
   </div>
 </template>
@@ -96,6 +96,7 @@ onMounted(loadSpecialMessageDates)
 const showSportsDetails = useState('sports-details-open', () => false)
 const props = defineProps({
   hasSportsDetails: Boolean,
+  showHygieneButton: { type: Boolean, default: undefined },
   scheduleDisplay: Object,
   scheduleButtonConfig: Object,
   isIpBrownlisted: Boolean,
@@ -116,7 +117,6 @@ defineEmits(['enterExam', 'openLargeSchedule', 'openPwd', 'update:showSeatingCha
 </script>
 
 <style scoped>
-.sports-entry { display: flex; justify-content: center; margin-bottom: 10px; }
 .schedule-ticker { background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 6px; padding: 10px 15px; margin-bottom: 20px; display: flex; justify-content: center; gap: 20px; align-items: center; flex-wrap: wrap; }
 .subject-text { font-weight: bold; color: #047857;}
 .teacher-text { font-size: 0.95rem; color: #475569; }
