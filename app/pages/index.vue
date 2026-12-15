@@ -59,6 +59,7 @@
             <ControlPanel 
               :isClassTime="isClassTime"
               :marqueeSettings="marqueeSettings"
+              :hasSportsDetails="Boolean(sportsData?.plan)"
               :specialMarqueeSettings="specialMarqueeSettings"
               :clockConfig="clockConfig"
               :currentTime="currentTime"
@@ -184,7 +185,7 @@
           :privacyFilter="privacyFilter"
           :formatNL="formatNL"
         />
-        <SportsDayBoard />
+        <SportsDayBoard v-if="showSportsDetails && sportsData?.plan" :plan="sportsData.plan" />
       </div>
       
       <div v-else class="unverified-placeholder">
@@ -280,6 +281,8 @@ const updateTime = () => { nowTick.value = Date.now(); currentTime.value = taiwa
 const showEmergencyModal = ref(false)
 const showSeatingChartLocal = ref(false)
 const showSmallSeatMap = ref(false)
+const showSportsDetails = useState('sports-details-open', () => false)
+const { data: sportsData } = useFetch('/api/sports-day', { key: 'published-sports-plan', server: false })
 const attendanceLayoutMode = ref('number')
 const setAttendanceLayoutMode = mode => {
   attendanceLayoutMode.value = mode

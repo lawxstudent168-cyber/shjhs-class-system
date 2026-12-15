@@ -1,6 +1,7 @@
 <template>
   <section v-if="plan" class="sports-board">
-    <h2>運動會名單</h2>
+    <h2>{{ plan.title ?? '運動會名單' }}</h2>
+    <p v-if="plan.intro" class="intro">{{ plan.intro }}</p>
     <p v-if="plan.date">{{ plan.date }}</p>
     <div class="scroll">
       <table>
@@ -16,6 +17,13 @@
         <tbody><tr><td v-for="(seats, index) in plan.lunch" :key="index">{{ seats || '—' }}</td></tr></tbody>
       </table>
     </div>
+    <template v-if="plan.extraJobs?.length">
+      <h3>運動會當天的額外工作</h3>
+      <div class="scroll"><table>
+        <thead><tr><th v-for="(job, index) in plan.extraJobs" :key="index">{{ job[0] }}</th></tr></thead>
+        <tbody><tr><td v-for="(job, index) in plan.extraJobs" :key="index">{{ job[1] }}</td></tr></tbody>
+      </table></div>
+    </template>
     <SportsDayRest :boys="plan.boys" :girls="plan.girls" :marker="plan.marker" />
   </section>
 </template>
@@ -26,17 +34,17 @@ import SportsDayRest from './SportsDayRest.vue'
 import { sportsSeatNumbers, sportsLunchExcluded } from '../../app/utils/sportsDay.js'
 
 const jobs = ['飯盒', '大菜盒 A', '大菜盒 B', '小菜盒', '湯桶', '水／飲料／候補']
-const { data } = useFetch('/api/sports-day', { server: false })
-const plan = computed(() => data.value?.plan)
+const props = defineProps({ plan: { type: Object, required: true } })
 const unassigned = computed(() => {
-  const participants = sportsLunchExcluded(plan.value.events)
-  const available = [...new Set(sportsSeatNumbers(plan.value.roster))].filter(seat => !participants.has(seat)).sort((a, b) => a - b)
-  return available.join('、') || (plan.value.roster ? '無' : '尚未設定全班座號')
+  const participants = sportsLunchExcluded(props.plan.events)
+  const available = [...new Set(sportsSeatNumbers(props.plan.roster))].filter(seat => !participants.has(seat)).sort((a, b) => a - b)
+  return available.join('、') || (props.plan.roster ? '無' : '尚未設定全班座號')
 })
 </script>
 
 <style scoped>
 .sports-board { margin-top: 20px; padding: 20px; border: 1px solid #cbd5e1; border-radius: 10px; background: white; color: #172b27; }
+.intro { white-space: pre-wrap; }
 .scroll { overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; }
 th, td { padding: 8px; border: 1px solid #cbd5e1; text-align: center; }

@@ -25,6 +25,7 @@
     <!-- 🎯 所有功能按鈕 -->
     <div class="sports-entry"><NuxtLink to="/sports" class="btn btn-green">運動管理</NuxtLink></div>
     <div class="button-group">
+      <button v-if="hasSportsDetails" type="button" class="btn btn-indigo" :aria-expanded="showSportsDetails" @click="showSportsDetails = !showSportsDetails">{{ showSportsDetails ? '隱藏運動會細節' : '顯示運動會細節' }}</button>
 
       <NuxtLink v-if="indexButtonSettings.parentBind" to="/parent-bind" class="btn btn-orange">👨‍👩‍👧 綁定</NuxtLink>
       <NuxtLink v-if="indexButtonSettings.parentMsg" to="/parent-message" class="btn btn-green">💬 家長私訊</NuxtLink>
@@ -92,7 +93,9 @@ const openSpecialMessage = async () => {
 }
 onMounted(loadSpecialMessageDates)
 
+const showSportsDetails = useState('sports-details-open', () => false)
 const props = defineProps({
+  hasSportsDetails: Boolean,
   scheduleDisplay: Object,
   scheduleButtonConfig: Object,
   isIpBrownlisted: Boolean,

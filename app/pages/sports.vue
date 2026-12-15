@@ -8,11 +8,20 @@
       <p v-if="message" role="alert">{{ message }}</p>
     </form>
     <section v-else class="editor">
-      <h2>運動會專區</h2>
+      <div class="toolbar">
+        <button class="primary" :disabled="busy" @click="save">儲存名單</button>
+        <button @click="print">列印名單</button>
+      </div>
+      <label>專區標題 <input v-model="title" maxlength="100" /></label>
+      <label>上方說明 <textarea v-model="intro" maxlength="3000" rows="3"></textarea></label>
+      <nav class="sports-tabs" aria-label="運動管理分頁">
+        <button v-for="(label, key) in tabs" :key="key" type="button" :aria-pressed="tab === key" @click="tab = key">{{ label }}</button>
+      </nav>
       <p>名單依照片轉錄，座號可直接修改。趣味競賽男生候補欄被裁切，請核對原表後補填。大隊接力男生第三棒暫錄為 1 號，請確認。</p>
-      <label class="publish"><input v-model="visible" type="checkbox" /> 儲存後顯示於首頁底部</label>
+      <label class="publish"><input v-model="visible" type="checkbox" /> 儲存後在首頁提供「顯示運動會細節」按鈕</label>
       <label>運動會日期 <input v-model="date" type="date" /></label>
       <label>全班座號 <input v-model="roster" placeholder="例如 1、2、3" /></label>
+      <div :class="{ inactive: tab !== 'events' }">
       <p v-if="!roster">請填入全班座號，才能計算未參賽名單。</p>
       <div class="table-scroll">
         <table>
@@ -27,6 +36,8 @@
       <p>正選參賽座號 {{ participantSeats.join('、') || '無' }}</p>
       <p v-if="rosterSeats.length">優先搬餐座號 <strong>{{ available.join('、') || '無' }}</strong></p>
       <p v-if="outsideRoster.length" role="alert">參賽名單中有不在全班名單的座號 {{ outsideRoster.join('、') }}</p>
+      </div>
+      <div :class="{ inactive: tab !== 'jobs' }">
       <h3>運動會當天午餐搬餐組</h3>
       <p>依照片的六項工作與 10 個人力位置優先安排未參賽者，可手動修改。只排除個人項目與大隊接力的正選，趣味競賽與候補仍可優先搬餐。</p>
       <button :disabled="!available.length" @click="suggest">依未參賽座號建議排班</button>
@@ -37,14 +48,21 @@
         </tbody></table>
       </div>
       <p v-if="lunchParticipants.length">已排入搬餐的個人項目或接力正選 {{ lunchParticipants.join('、') }}</p>
+      <h3>運動會當天的額外工作</h3>
+      <div v-if="extraJobs.length" class="table-scroll"><table class="lunch">
+        <thead><tr><th v-for="(job, index) in extraJobs" :key="index"><input v-model="job[0]" :aria-label="'工作名稱 ' + (index + 1)" placeholder="工作名稱" /><button @click="extraJobs.splice(index, 1)">移除</button></th></tr></thead>
+        <tbody><tr><td v-for="(job, index) in extraJobs" :key="index"><input v-model="job[1]" :aria-label="'工作內容 ' + (index + 1)" placeholder="座號或工作內容" /></td></tr></tbody>
+      </table></div>
+      <button :disabled="extraJobs.length >= 20" @click="extraJobs.push(['', ''])">新增額外工作</button>
+      </div>
+      <div :class="{ inactive: tab !== 'rest' }">
       <div class="rest-inputs">
         <label>男生座號 <input v-model="boys" placeholder="例如 1、2、3" /></label>
         <label>女生座號 <input v-model="girls" placeholder="例如 15、16、17" /></label>
       </div>
       <p v-if="unseated.length" role="status">尚未排入休息區的座號：{{ unseated.join('、') }}。請補入男生或女生座號欄。</p>
       <SportsDayRest :boys="boys" :girls="girls" v-model:marker="marker" editable />
-      <button class="primary" :disabled="busy" @click="save">儲存名單</button>
-      <button @click="print">列印名單</button>
+      </div>
       <p role="status">{{ message }}</p>
     </section>
   </main>
@@ -58,6 +76,11 @@ import { sportsSeatNumbers as seatNumbers, sportsLunchExcluded } from '../utils/
 const supabase = useSupabaseClient()
 const password = ref('')
 const unlocked = ref(false)
+const title = ref('運動會專區')
+const intro = ref('')
+const extraJobs = ref([])
+const tabs = { events: '參賽名單', jobs: '搬餐與額外工作', rest: '休息區與場地圖' }
+const tab = ref('events')
 const visible = ref(false)
 const boys = ref('')
 const girls = ref('')
@@ -100,6 +123,9 @@ async function unlock() {
     girls.value = saved?.girls ?? sorted(events.value.flatMap(row => [row[2], row[4]].flatMap(seatNumbers))).join('、')
     marker.value = saved?.marker ?? null
     if (saved) {
+      title.value = saved.title ?? '運動會專區'
+      intro.value = saved.intro ?? ''
+      extraJobs.value = saved.extraJobs ?? []
       date.value = saved.date || ''
       roster.value = saved.roster || ''
       if (Array.isArray(saved.events)) events.value = saved.events
@@ -130,7 +156,7 @@ async function save() {
   busy.value = true
   try {
     await $fetch('/api/sports-day', { method: 'POST', body: { password: teacherPassword,
-      plan: { date: date.value, roster: roster.value, events: events.value, lunch: lunch.value, visible: visible.value, boys: boys.value, girls: girls.value, marker: marker.value }
+      plan: { title: title.value, intro: intro.value, extraJobs: extraJobs.value, date: date.value, roster: roster.value, events: events.value, lunch: lunch.value, visible: visible.value, boys: boys.value, girls: girls.value, marker: marker.value }
     } })
     message.value = '名單已儲存至資料庫。'
   } catch (error) {
@@ -147,6 +173,12 @@ const print = () => window.print()
 </script>
 
 <style scoped>
+.toolbar { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
+.sports-tabs { display: flex; flex-wrap: wrap; gap: 8px; border-bottom: 2px solid #bfdbfe; padding-bottom: 8px; }
+.sports-tabs button[aria-pressed="true"] { background: #1d4ed8; color: white; }
+.sports textarea { max-width: 100%; box-sizing: border-box; font: inherit; }
+@media screen { .inactive { display: none; } }
+@media print { .sports-tabs { display: none; } }
 .sports header { padding: 16px 22px; margin: 12px 0; background: #0f766e; color: white; border-radius: 10px; }
 .sports h1 { margin: 0; text-align: center; }
 .sports form { max-width: 420px; margin: 20px auto; text-align: center; display: grid; gap: 8px; }

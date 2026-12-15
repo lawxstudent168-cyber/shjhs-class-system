@@ -15,13 +15,18 @@ export default defineEventHandler(async event => {
         !Array.isArray(plan.lunch) || plan.lunch.length !== 6 || !plan.lunch.every(shortText)) {
       throw createError({ statusCode: 400, statusMessage: 'Invalid sports plan' })
     }
-    const { events, roster, date, visible, lunch, boys = '', girls = '', marker = null } = plan
+    const { events, roster, date, visible, lunch, boys = '', girls = '', marker = null, title = '運動會專區', intro = '', extraJobs = [] } = plan
+    if (typeof title !== 'string' || title.length > 100 || typeof intro !== 'string' || intro.length > 3000 ||
+        !Array.isArray(extraJobs) || extraJobs.length > 20 ||
+        !extraJobs.every(row => Array.isArray(row) && row.length === 2 && row.every(shortText))) {
+      throw createError({ statusCode: 400, statusMessage: 'Invalid sports details' })
+    }
     const validMarker = marker === null || [marker?.x, marker?.y].every(value => Number.isFinite(value) && value >= 0 && value <= 100)
     if (!shortText(boys) || !shortText(girls) || !validMarker) {
       throw createError({ statusCode: 400, statusMessage: 'Invalid rest area' })
     }
     const { error } = await db.from('system_settings').upsert({
-      setting_key: 'sports_day_plan', setting_value: { events, roster, date, visible, lunch, boys, girls, marker }
+      setting_key: 'sports_day_plan', setting_value: { events, roster, date, visible, lunch, boys, girls, marker, title, intro, extraJobs }
     }, { onConflict: 'setting_key' })
     if (error) throw createError({ statusCode: 502, statusMessage: 'Could not save sports plan' })
     return { saved: true }
