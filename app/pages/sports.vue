@@ -1,6 +1,6 @@
 <template>
   <main class="sports" :class="{ locked: !unlocked }">
-    <NuxtLink v-if="unlocked" to="/">← 返回首頁</NuxtLink>
+    <button v-if="unlocked" type="button" :disabled="busy" @click="logout">登出</button>
     <header v-if="unlocked"><h1>運動管理</h1></header>
     <form v-if="!unlocked" @submit.prevent="unlock">
       <h1>班級運動管理系統</h1>
@@ -35,14 +35,14 @@
         </table>
       </div>
       <button @click="events.push(['', '', '', '', ''])">新增項目</button>
+      </div>
+      <div :class="{ inactive: tab !== 'jobs' }">
       <h3>各座號參賽次數</h3>
       <p>每項個人賽與大隊接力各算一次，候補與趣味競賽不計。</p>
       <div class="counts"><span v-for="seat in countSeats" :key="seat">{{ seat }} 號 · <strong>{{ entryCounts.get(seat) || 0 }} 次</strong></span></div>
       <p>正選參賽座號 {{ participantSeats.join('、') || '無' }}</p>
       <p v-if="rosterSeats.length">優先搬餐座號 <strong>{{ available.join('、') || '無' }}</strong></p>
       <p v-if="outsideRoster.length" role="alert">參賽名單中有不在全班名單的座號 {{ outsideRoster.join('、') }}</p>
-      </div>
-      <div :class="{ inactive: tab !== 'jobs' }">
       <h3>運動會當天午餐搬餐組</h3>
       <p>依照片的六項工作與 10 個人力位置優先安排未參賽者，可手動修改。只排除個人項目與大隊接力的正選，趣味競賽與候補仍可優先搬餐。</p>
       <button :disabled="!available.length" @click="suggest">依未參賽座號建議排班</button>
@@ -176,10 +176,17 @@ async function save() {
       const renewed = window.prompt('日期已變更，請輸入今日導師動態密碼，再按儲存。')
       if (renewed) teacherPassword = renewed
     }
-    message.value = error.data?.statusMessage === 'Sports database configuration required' ? '儲存失敗：伺服器缺少可寫入本班資料庫的金鑰。' : '儲存失敗，編輯內容仍保留。'
+    message.value = error.data?.statusMessage === 'Sports database configuration required' ? '儲存失敗：伺服器缺少可寫入本班資料庫的金鑰。' : (error.data?.statusMessage === 'Invalid seat or map labels' ? '座位或地圖文字格式有誤，請確認字數。' : '資料庫未確認儲存。請保留此頁並重試。')
   } finally {
     busy.value = false
   }
+}
+function logout() {
+  teacherPassword = ''
+  password.value = ''
+  message.value = ''
+  tab.value = 'events'
+  unlocked.value = false
 }
 const print = () => window.print()
 </script>
