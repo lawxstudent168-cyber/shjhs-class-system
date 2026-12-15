@@ -3,7 +3,7 @@
     <NuxtLink to="/">← 返回首頁</NuxtLink>
     <header><h1>運動管理</h1></header>
     <form v-if="!unlocked" @submit.prevent="unlock">
-      <label>導師動態密碼 <input v-model="password" type="password" required /></label>
+      <label>導師動態密碼 <input v-model="password" type="password" inputmode="numeric" autocomplete="off" required /></label>
       <button :disabled="busy">進入</button>
       <p v-if="message" role="alert">{{ message }}</p>
     </form>
@@ -25,10 +25,10 @@
       </div>
       <button @click="events.push(['', '', '', '', ''])">新增項目</button>
       <p>正選參賽座號 {{ participantSeats.join('、') || '無' }}</p>
-      <p v-if="rosterSeats.length">未參賽座號（優先搬餐） <strong>{{ available.join('、') || '無' }}</strong></p>
+      <p v-if="rosterSeats.length">優先搬餐座號 <strong>{{ available.join('、') || '無' }}</strong></p>
       <p v-if="outsideRoster.length" role="alert">參賽名單中有不在全班名單的座號 {{ outsideRoster.join('、') }}</p>
       <h3>運動會當天午餐搬餐組</h3>
-      <p>依照片的六項工作與 10 個人力位置優先安排未參賽者，可手動修改。候補不計入參賽。</p>
+      <p>依照片的六項工作與 10 個人力位置優先安排未參賽者，可手動修改。只排除個人項目與大隊接力的正選，趣味競賽與候補仍可優先搬餐。</p>
       <button :disabled="!available.length" @click="suggest">依未參賽座號建議排班</button>
       <div class="table-scroll">
         <table class="lunch"><tbody>
@@ -36,7 +36,13 @@
           <tr><td v-for="(job, index) in jobs" :key="job[0]"><input v-model="lunch[index]" :aria-label="job[0]" placeholder="座號" /></td></tr>
         </tbody></table>
       </div>
-      <p v-if="lunchParticipants.length">已排入搬餐的參賽者 {{ lunchParticipants.join('、') }}</p>
+      <p v-if="lunchParticipants.length">已排入搬餐的個人項目或接力正選 {{ lunchParticipants.join('、') }}</p>
+      <div class="rest-inputs">
+        <label>男生座號 <input v-model="boys" placeholder="例如 1、2、3" /></label>
+        <label>女生座號 <input v-model="girls" placeholder="例如 15、16、17" /></label>
+      </div>
+      <p v-if="unseated.length" role="status">尚未排入休息區的座號：{{ unseated.join('、') }}。請補入男生或女生座號欄。</p>
+      <SportsDayRest :boys="boys" :girls="girls" v-model:marker="marker" editable />
       <button class="primary" :disabled="busy" @click="save">儲存名單</button>
       <button @click="print">列印名單</button>
       <p role="status">{{ message }}</p>
@@ -46,12 +52,16 @@
 
 <script setup>
 import { computed, ref } from 'vue'
-import { sportsSeatNumbers as seatNumbers } from '../utils/sportsDay.js'
+import SportsDayRest from '../../components/home/SportsDayRest.vue'
+import { sportsSeatNumbers as seatNumbers, sportsLunchExcluded } from '../utils/sportsDay.js'
 
 const supabase = useSupabaseClient()
 const password = ref('')
 const unlocked = ref(false)
 const visible = ref(false)
+const boys = ref('')
+const girls = ref('')
+const marker = ref(null)
 let teacherPassword = ''
 const busy = ref(false)
 const message = ref('')
@@ -64,10 +74,15 @@ const headings = ['項目', '男生', '女生', '男生候補', '女生候補']
 const jobs = [['飯盒', '3-1'], ['大菜盒 A', '3-3'], ['大菜盒 B', '3-3'], ['小菜盒', '3-4'], ['湯桶', '3-2'], ['水／飲料／候補', '3-5']]
 const sorted = numbers => [...new Set(numbers)].sort((a, b) => a - b)
 const rosterSeats = computed(() => sorted(seatNumbers(roster.value)))
+const unseated = computed(() => {
+  const seated = new Set([...seatNumbers(boys.value), ...seatNumbers(girls.value)])
+  return rosterSeats.value.filter(seat => !seated.has(seat))
+})
 const participantSeats = computed(() => sorted(events.value.flatMap(row => row.slice(1, 3).flatMap(seatNumbers))))
-const available = computed(() => rosterSeats.value.filter(seat => !participantSeats.value.includes(seat)))
+const excluded = computed(() => sportsLunchExcluded(events.value))
+const available = computed(() => rosterSeats.value.filter(seat => !excluded.value.has(seat)))
 const outsideRoster = computed(() => rosterSeats.value.length ? participantSeats.value.filter(seat => !rosterSeats.value.includes(seat)) : [])
-const lunchParticipants = computed(() => sorted(lunch.value.flatMap(seatNumbers)).filter(seat => participantSeats.value.includes(seat)))
+const lunchParticipants = computed(() => sorted(lunch.value.flatMap(seatNumbers)).filter(seat => excluded.value.has(seat)))
 
 async function unlock() {
   busy.value = true
@@ -81,6 +96,9 @@ async function unlock() {
       try { saved = JSON.parse(localStorage.getItem(key) || 'null') } catch { /* A fresh plan remains available. */ }
     }
     visible.value = saved?.visible === true
+    boys.value = saved?.boys ?? sorted(events.value.flatMap(row => [row[1], row[3]].flatMap(seatNumbers))).join('、')
+    girls.value = saved?.girls ?? sorted(events.value.flatMap(row => [row[2], row[4]].flatMap(seatNumbers))).join('、')
+    marker.value = saved?.marker ?? null
     if (saved) {
       date.value = saved.date || ''
       roster.value = saved.roster || ''
@@ -112,7 +130,7 @@ async function save() {
   busy.value = true
   try {
     await $fetch('/api/sports-day', { method: 'POST', body: { password: teacherPassword,
-      plan: { date: date.value, roster: roster.value, events: events.value, lunch: lunch.value, visible: visible.value }
+      plan: { date: date.value, roster: roster.value, events: events.value, lunch: lunch.value, visible: visible.value, boys: boys.value, girls: girls.value, marker: marker.value }
     } })
     message.value = '名單已儲存至資料庫。'
   } catch (error) {
@@ -130,7 +148,11 @@ const print = () => window.print()
 
 <style scoped>
 .sports header { padding: 16px 22px; margin: 12px 0; background: #0f766e; color: white; border-radius: 10px; }
-.sports h1 { margin: 0; }
+.sports h1 { margin: 0; text-align: center; }
+.sports form { max-width: 420px; margin: 20px auto; text-align: center; display: grid; gap: 8px; }
+.sports form label { display: grid; margin: 0; }
+.sports form input { min-width: 0; width: 100%; box-sizing: border-box; }
+@media (max-width: 600px) { .sports { padding: 12px !important; } .editor { padding: 12px !important; } .rest-inputs input { width: 100%; box-sizing: border-box; } }
 .editor, .sports form { padding: 20px; background: white; border: 1px solid #cbd5e1; border-radius: 10px; box-shadow: 0 3px 12px #0f172a12; }
 .sports th { background: #f0fdfa; }
 .sports .primary { background: #0f766e; color: white; font-weight: 700; }

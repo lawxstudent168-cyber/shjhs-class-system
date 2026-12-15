@@ -23,8 +23,9 @@
     </button>
 
     <!-- 🎯 所有功能按鈕 -->
+    <div class="sports-entry"><NuxtLink to="/sports" class="btn btn-green">運動管理</NuxtLink></div>
     <div class="button-group">
-      <NuxtLink to="/sports" class="btn btn-green">運動管理</NuxtLink>
+
       <NuxtLink v-if="indexButtonSettings.parentBind" to="/parent-bind" class="btn btn-orange">👨‍👩‍👧 綁定</NuxtLink>
       <NuxtLink v-if="indexButtonSettings.parentMsg" to="/parent-message" class="btn btn-green">💬 家長私訊</NuxtLink>
       <NuxtLink v-if="indexButtonSettings.studentMsg" to="/student-message" class="btn btn-blue">💬 學生私訊</NuxtLink>
@@ -112,6 +113,7 @@ defineEmits(['enterExam', 'openLargeSchedule', 'openPwd', 'update:showSeatingCha
 </script>
 
 <style scoped>
+.sports-entry { display: flex; justify-content: center; margin-bottom: 10px; }
 .schedule-ticker { background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 6px; padding: 10px 15px; margin-bottom: 20px; display: flex; justify-content: center; gap: 20px; align-items: center; flex-wrap: wrap; }
 .subject-text { font-weight: bold; color: #047857;}
 .teacher-text { font-size: 0.95rem; color: #475569; }

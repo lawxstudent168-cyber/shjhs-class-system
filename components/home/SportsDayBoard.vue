@@ -8,7 +8,7 @@
         <tbody><tr v-for="(row, index) in plan.events" :key="index"><td v-for="(cell, column) in row" :key="column">{{ cell || '—' }}</td></tr></tbody>
       </table>
     </div>
-    <p>未參賽座號（優先搬餐）{{ unassigned }}</p>
+    <p>優先搬餐座號{{ unassigned }}</p>
     <h3>午餐搬餐組</h3>
     <div class="scroll">
       <table>
@@ -16,18 +16,20 @@
         <tbody><tr><td v-for="(seats, index) in plan.lunch" :key="index">{{ seats || '—' }}</td></tr></tbody>
       </table>
     </div>
+    <SportsDayRest :boys="plan.boys" :girls="plan.girls" :marker="plan.marker" />
   </section>
 </template>
 
 <script setup>
 import { computed } from 'vue'
-import { sportsSeatNumbers } from '../../app/utils/sportsDay.js'
+import SportsDayRest from './SportsDayRest.vue'
+import { sportsSeatNumbers, sportsLunchExcluded } from '../../app/utils/sportsDay.js'
 
 const jobs = ['飯盒', '大菜盒 A', '大菜盒 B', '小菜盒', '湯桶', '水／飲料／候補']
 const { data } = useFetch('/api/sports-day', { server: false })
 const plan = computed(() => data.value?.plan)
 const unassigned = computed(() => {
-  const participants = new Set(plan.value.events.flatMap(row => row.slice(1, 3).flatMap(sportsSeatNumbers)))
+  const participants = sportsLunchExcluded(plan.value.events)
   const available = [...new Set(sportsSeatNumbers(plan.value.roster))].filter(seat => !participants.has(seat)).sort((a, b) => a - b)
   return available.join('、') || (plan.value.roster ? '無' : '尚未設定全班座號')
 })
