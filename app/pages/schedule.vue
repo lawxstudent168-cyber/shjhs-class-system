@@ -89,7 +89,7 @@
           </label>
           <p style="font-size: 0.85rem; color: #64748b; margin: 5px 0 0 30px;">(打勾後，在校外網路查看大課表時，將自動隱藏教師姓名)</p>
           <div class="ticker-font-settings">
-            <label>首頁「每節／節次」文字大小（px）<input v-model.number="indexSettings.periodFontSize" type="number" min="12" max="40" /></label>
+            <label>首頁科目名稱文字大小（px）<input v-model.number="indexSettings.periodFontSize" type="number" min="12" max="40" /></label>
             <label>首頁老師名稱文字大小（px）<input v-model.number="indexSettings.teacherFontSize" type="number" min="12" max="40" /></label>
           </div>
         </div>
@@ -123,13 +123,13 @@
         <div v-if="previewDisplay" class="schedule-ticker">
           <div class="current-class">
             <span class="pulse-dot" v-if="previewDisplay.current.status === '上課中'"></span>
-            <strong :style="{ fontSize: `${clampFontSize(indexSettings.periodFontSize, 18, 12, 40)}px` }">{{ previewDisplay.current.label }}：</strong>
-            <span class="subject-text">{{ previewDisplay.current.subject }}</span>
+            <strong>{{ previewDisplay.current.label }}：</strong>
+            <span class="subject-text" :style="{ fontSize: `${clampFontSize(indexSettings.periodFontSize, 18, 12, 40)}px` }">{{ previewDisplay.current.subject }}</span>
             <span class="teacher-text" :style="{ fontSize: `${clampFontSize(indexSettings.teacherFontSize, 15, 12, 40)}px` }" v-if="previewDisplay.current.teacher">({{ previewDisplay.current.teacher }})</span>
           </div>
           <div class="next-class" v-if="previewDisplay.next">
-            <strong :style="{ fontSize: `${clampFontSize(indexSettings.periodFontSize, 18, 12, 40)}px` }">下節課：</strong>
-            <span>{{ previewDisplay.next.subject }}</span>
+            <strong>下節課：</strong>
+            <span :style="{ fontSize: `${clampFontSize(indexSettings.periodFontSize, 18, 12, 40)}px` }">{{ previewDisplay.next.subject }}</span>
           </div>
         </div>
         <div v-else class="schedule-ticker empty-ticker">

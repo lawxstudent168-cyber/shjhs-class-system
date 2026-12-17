@@ -4,15 +4,15 @@
     <div v-if="scheduleDisplay" class="schedule-ticker">
       <div class="current-class">
         <span class="pulse-dot" v-if="scheduleDisplay.current.status === '上課中'"></span>
-        <strong :style="{ fontSize: `${clampFontSize(scheduleButtonConfig?.periodFontSize, 18, 12, 40)}px` }">{{ scheduleDisplay.current.label }}：</strong>
-        <span class="subject-text">{{ scheduleDisplay.current.subject }}</span>
+        <strong>{{ scheduleDisplay.current.label }}：</strong>
+        <span class="subject-text" :style="{ fontSize: `${clampFontSize(scheduleButtonConfig?.periodFontSize, 18, 12, 40)}px` }">{{ scheduleDisplay.current.subject }}</span>
         <span class="teacher-text" :style="{ fontSize: `${clampFontSize(scheduleButtonConfig?.teacherFontSize, 15, 12, 40)}px` }" v-if="scheduleDisplay.current.teacher && (!scheduleButtonConfig.teacherOnlyInBrownlist || isIpBrownlisted)">
           ({{ scheduleDisplay.current.teacher }})
         </span>
       </div>
       <div class="next-class" v-if="scheduleDisplay.next">
-        <strong :style="{ fontSize: `${clampFontSize(scheduleButtonConfig?.periodFontSize, 18, 12, 40)}px` }">下節課：</strong>
-        <span>{{ scheduleDisplay.next.subject }}</span>
+        <strong>下節課：</strong>
+        <span :style="{ fontSize: `${clampFontSize(scheduleButtonConfig?.periodFontSize, 18, 12, 40)}px` }">{{ scheduleDisplay.next.subject }}</span>
       </div>
     </div>
 
